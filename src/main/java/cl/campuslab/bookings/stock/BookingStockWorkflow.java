@@ -1,6 +1,7 @@
 package cl.campuslab.bookings.stock;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -70,6 +71,55 @@ public class BookingStockWorkflow {
                 booking.getStatus(),
                 true
         );
+    }
+
+    @Transactional
+    public int prepareExpiredReturns() {
+        LocalDateTime now = LocalDateTime.now();
+
+        List<BookingStatus> statuses = List.of(
+                BookingStatus.APROBADA,
+                BookingStatus.EN_PREPARACION,
+                BookingStatus.EN_USO
+        );
+
+        List<Long> expiredIds =
+                bookings.findExpiredIds(statuses, now);
+
+        int preparedCount = 0;
+
+        for (Long id : expiredIds) {
+            Booking booking = bookings
+                    .findLockedById(id)
+                    .orElse(null);
+
+            if (
+                    booking == null
+                    || !BookingTransitions.active(booking.getStatus())
+                    || booking.getPendingStatus() != null
+                    || !Boolean.TRUE.equals(booking.getStockReserved())
+                    || booking.getEndDateTime().isAfter(now)
+            ) {
+                continue;
+            }
+
+            BookingStatus finalStatus =
+                    booking.getStatus() == BookingStatus.EN_USO
+                            ? BookingStatus.DEVUELTA
+                            : BookingStatus.CANCELADA;
+
+            PendingChange change = prepare(
+                    booking,
+                    finalStatus,
+                    true
+            );
+
+            if (change != null) {
+                preparedCount++;
+            }
+        }
+
+        return preparedCount;
     }
 
     private PendingChange prepare(

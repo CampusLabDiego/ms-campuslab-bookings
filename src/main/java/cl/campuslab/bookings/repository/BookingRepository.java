@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,4 +35,16 @@ public interface BookingRepository
     );
 
     List<Booking> findByResourceId(Long resourceId);
+
+    @Query(
+            "select b.id from Booking b "
+            + "where b.status in :statuses "
+            + "and b.pendingStatus is null "
+            + "and b.stockReserved = true "
+            + "and b.endDateTime <= :now"
+    )
+    List<Long> findExpiredIds(
+            @Param("statuses") List<BookingStatus> statuses,
+            @Param("now") LocalDateTime now
+    );
 }
