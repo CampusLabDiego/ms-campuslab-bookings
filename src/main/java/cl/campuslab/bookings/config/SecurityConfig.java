@@ -57,6 +57,12 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 HttpMethod.GET,
+                                "/api/bookings/report.xlsx"
+                        )
+                        .hasRole("Admin")
+
+                        .requestMatchers(
+                                HttpMethod.GET,
                                 "/api/bookings",
                                 "/api/bookings/**"
                         )

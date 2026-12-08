@@ -36,15 +36,28 @@ public interface BookingRepository
 
     List<Booking> findByResourceId(Long resourceId);
 
-    @Query(
-            "select b.id from Booking b "
-            + "where b.status in :statuses "
-            + "and b.pendingStatus is null "
-            + "and b.stockReserved = true "
-            + "and b.endDateTime <= :now"
-    )
+    @Query("""
+            select b.id
+            from Booking b
+            where b.status in :statuses
+              and b.pendingStatus is null
+              and b.stockReserved = true
+              and b.endDateTime <= :now
+            """)
     List<Long> findExpiredIds(
             @Param("statuses") List<BookingStatus> statuses,
             @Param("now") LocalDateTime now
+    );
+
+    @Query("""
+            select b
+            from Booking b
+            where (:userId is null or b.userId = :userId)
+              and (:resourceId is null or b.resourceId = :resourceId)
+            order by b.createdAt desc
+            """)
+    List<Booking> findAllForReport(
+            @Param("userId") String userId,
+            @Param("resourceId") Long resourceId
     );
 }
